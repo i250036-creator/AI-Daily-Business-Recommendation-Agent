@@ -1,0 +1,280 @@
+{
+  "name": "My workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "daily-report",
+        "options": {}
+      },
+      "id": "00a507cf-8398-4232-aa1b-10433d819961",
+      "name": "Webhook — Receive Data",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        896,
+        320
+      ],
+      "webhookId": "daily-report-webhook"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "llama-3.3-70b-versatile",
+          "mode": "list",
+          "cachedResultName": "LLAMA-3.3-70B-VERSATILE"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "You are a business intelligence analyst for a multi-branch retail business.\nYou receive daily operational data and provide clear, actionable recommendations.\n\nReturn ONLY valid JSON:\n{\n  \"executive_summary\": \"<2-3 sentence overview of today's performance>\",\n  \"top_priority\": \"<single most important action for today>\",\n  \"recommendations\": [\n    {\n      \"area\": \"<Sales | Inventory | Staff | Operations>\",\n      \"priority\": \"<High | Medium | Low>\",\n      \"recommendation\": \"<specific actionable recommendation>\",\n      \"expected_impact\": \"<what will improve if this is done>\"\n    }\n  ],\n  \"positive_highlights\": [\"<good thing 1>\", \"<good thing 2>\"],\n  \"risks\": [\"<risk 1>\", \"<risk 2>\"],\n  \"tomorrow_focus\": \"<one thing to prioritize tomorrow>\"\n}\n\nBe specific, data-driven, and actionable. No generic advice.",
+              "role": "system"
+            },
+            {
+              "content": "==Report Date: {{ $json.body.report_date }}\nTotal Revenue (Last 7 days): ${{ $json.body.total_revenue }}\nTotal Sales: {{ $json.body.total_sales }} units\n\nBranch Performance:\n{{ JSON.stringify($json.body.branch_performance) }}\n\nLow Stock Items ({{ $json.body.low_stock_count }} items need reorder):\n{{ JSON.stringify($json.body.low_stock_items) }}\n\nStaff Below Target:\n{{ JSON.stringify($json.body.staff_below_target) }}\n\nTop Performer: {{ $json.body.top_performer?.name }} with {{ $json.body.top_performer?.sales_count }} sales"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "4fdc331a-f864-413a-bc5e-b538b6ed0296",
+      "name": "GPT-4o — Generate Recommendations",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.4,
+      "position": [
+        1136,
+        320
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "R9NgMvNKRKdgjrHj",
+          "name": "OpenAI account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $('Webhook — Receive Data').item.json.body;\nconst raw = $input.item.json.message.content;\nlet ai;\ntry {\n  ai = JSON.parse(raw.replace(/```json|```/g, '').trim());\n} catch(e) {\n  throw new Error('GPT bad JSON: ' + raw);\n}\n\nconst html = `<!DOCTYPE html>\n<html>\n<head>\n<style>\n  body { font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; background: #f5f5f5; }\n  .header { background: #1a1a2e; color: white; padding: 24px; border-radius: 8px 8px 0 0; }\n  .header h1 { margin: 0; font-size: 22px; }\n  .header p { margin: 5px 0 0; opacity: 0.7; font-size: 13px; }\n  .body { background: white; }\n  .section { padding: 20px 24px; border-bottom: 1px solid #eee; }\n  .metric { display: inline-block; background: #f0f4ff; border-radius: 8px; padding: 12px 20px; margin: 4px; text-align: center; }\n  .metric .value { font-size: 26px; font-weight: bold; color: #1a1a2e; }\n  .metric .label { font-size: 11px; color: #888; margin-top: 2px; }\n  .priority-box { background: #fff8e1; border-left: 4px solid #ffc107; padding: 14px; border-radius: 4px; margin: 12px 0; }\n  .rec { padding: 12px 14px; border-radius: 6px; margin: 8px 0; }\n  .rec.High { background: #fff0f0; border-left: 3px solid #dc3545; }\n  .rec.Medium { background: #fffbf0; border-left: 3px solid #ffc107; }\n  .rec.Low { background: #f0fff4; border-left: 3px solid #28a745; }\n  .badge { display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: 11px; font-weight: bold; margin-bottom: 6px; }\n  .badge.High { background: #dc3545; color: white; }\n  .badge.Medium { background: #ffc107; color: #333; }\n  .badge.Low { background: #28a745; color: white; }\n  .footer { background: #f8f9fa; padding: 14px 24px; border-radius: 0 0 8px 8px; font-size: 12px; color: #888; text-align: center; }\n  h3 { color: #1a1a2e; margin: 0 0 12px; }\n  ul { margin: 8px 0; padding-left: 20px; }\n  li { font-size: 13px; margin-bottom: 4px; }\n</style>\n</head>\n<body>\n<div class=\"header\">\n  <h1>📊 Daily AI Business Report</h1>\n  <p>Generated for ${data.report_date} | Beyondles AI Agent</p>\n</div>\n<div class=\"body\">\n  <div class=\"section\">\n    <h3>Executive Summary</h3>\n    <p style=\"color:#333;font-size:14px\">${ai.executive_summary}</p>\n    <div class=\"priority-box\">\n      <strong>⚡ Top Priority Today:</strong><br>\n      <span style=\"font-size:14px\">${ai.top_priority}</span>\n    </div>\n  </div>\n  <div class=\"section\">\n    <h3>Key Metrics</h3>\n    <div class=\"metric\">\n      <div class=\"value\">$${data.total_revenue}</div>\n      <div class=\"label\">Revenue (7 days)</div>\n    </div>\n    <div class=\"metric\">\n      <div class=\"value\">${data.total_sales}</div>\n      <div class=\"label\">Units Sold</div>\n    </div>\n    <div class=\"metric\">\n      <div class=\"value\">${data.low_stock_count}</div>\n      <div class=\"label\">Low Stock Alerts</div>\n    </div>\n  </div>\n  <div class=\"section\">\n    <h3>AI Recommendations</h3>\n    ${ai.recommendations.map(r => `\n    <div class=\"rec ${r.priority}\">\n      <span class=\"badge ${r.priority}\">${r.priority}</span>\n      <strong style=\"font-size:14px\">${r.area}</strong><br>\n      <span style=\"font-size:13px;color:#333\">${r.recommendation}</span><br>\n      <span style=\"font-size:12px;color:#666;margin-top:4px;display:block\">💡 ${r.expected_impact}</span>\n    </div>`).join('')}\n  </div>\n  <div class=\"section\">\n    <h3>✅ Positive Highlights</h3>\n    <ul>${ai.positive_highlights.map(h => `<li>${h}</li>`).join('')}</ul>\n    <h3 style=\"margin-top:14px\">⚠️ Risks to Watch</h3>\n    <ul>${ai.risks.map(r => `<li>${r}</li>`).join('')}</ul>\n  </div>\n  <div class=\"section\">\n    <strong>🎯 Tomorrow's Focus:</strong>\n    <p style=\"font-size:13px;color:#333;margin:6px 0 0\">${ai.tomorrow_focus}</p>\n  </div>\n</div>\n<div class=\"footer\">\n  Auto-generated by Beyondles AI Agent • ${new Date().toISOString()}\n</div>\n</body>\n</html>`;\n\nreturn {\n  json: {\n    html_report: html,\n    summary: ai.executive_summary,\n    top_priority: ai.top_priority,\n    recommendations_count: ai.recommendations.length,\n    report_date: data.report_date\n  }\n};"
+      },
+      "id": "57f103ea-a7b9-4f46-9a94-cc336561ae05",
+      "name": "Format HTML Email Report",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1424,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "hafizabdullahpk101@gmail.com",
+        "subject": "=📊 Daily AI Report — {{ $json.report_date }}",
+        "message": "={{ $json.html_report }}",
+        "options": {}
+      },
+      "id": "e4889fb9-7515-47ca-b474-0d2eafc1a8f9",
+      "name": "Gmail — Send Report",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2,
+      "position": [
+        1600,
+        320
+      ],
+      "webhookId": "05bf6109-23f8-46e9-abcf-a62af7f74106",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "leLEfGcNXbC2xgaj",
+          "name": "Gmail OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1OjjSdfmuMgPNgqwtoe-1D_OGWBGLRjfDTUSl86Npp3E",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1OjjSdfmuMgPNgqwtoe-1D_OGWBGLRjfDTUSl86Npp3E/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Date": "={{ $('Format HTML Email Report').item.json.report_date }}",
+            "Summary": "={{ $('Format HTML Email Report').item.json.summary }}",
+            "Top Priority": "={{ $('Format HTML Email Report').item.json.top_priority }}",
+            "Recommendations ": "={{ $('Format HTML Email Report').item.json.Recommendations  }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Date",
+              "displayName": "Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Summary",
+              "displayName": "Summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Recommendations ",
+              "displayName": "Recommendations ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Top Priority",
+              "displayName": "Top Priority",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "c74b7079-0353-4046-8dcf-5bed64dc7dac",
+      "name": "Log to Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.4,
+      "position": [
+        1824,
+        320
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "JNKYkSikFuQJ179A",
+          "name": "Google Sheets OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C095X7NKLHM",
+          "mode": "list",
+          "cachedResultName": "all-charsiinsaan"
+        },
+        "text": "=✅ Daily AI Report sent!\n*Date:* {{ $('Format HTML Email Report').item.json.report_date }}\n*Recommendations:* {{ $('Format HTML Email Report').item.json.recommendations_count }}\n*Top Priority:* {{ $('Format HTML Email Report').item.json.top_priority }}",
+        "otherOptions": {}
+      },
+      "id": "a6eb2854-60be-4186-83bd-c033ffdf945d",
+      "name": "Slack — Report Sent",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2,
+      "position": [
+        2048,
+        320
+      ],
+      "webhookId": "f5001246-15d0-4eb6-b18d-1700e9dec9c7",
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "NiCahUKGX4p1F57S",
+          "name": "Slack OAuth2 API"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook — Receive Data": {
+      "main": [
+        [
+          {
+            "node": "GPT-4o — Generate Recommendations",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GPT-4o — Generate Recommendations": {
+      "main": [
+        [
+          {
+            "node": "Format HTML Email Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format HTML Email Report": {
+      "main": [
+        [
+          {
+            "node": "Gmail — Send Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gmail — Send Report": {
+      "main": [
+        [
+          {
+            "node": "Log to Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log to Sheets": {
+      "main": [
+        [
+          {
+            "node": "Slack — Report Sent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "callerPolicy": "workflowsFromSameOwner",
+    "executionTimeout": -1,
+    "availableInMCP": false
+  },
+  "versionId": "e7df230d-9288-4b99-9159-635cd61787ae",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "daf2c7a5ca8df3b6ed98321c112f824da20a858df7b674847e13800ebb8582d2"
+  },
+  "nodeGroups": [],
+  "id": "Gr3woUi02314UyYy",
+  "tags": []
+}
