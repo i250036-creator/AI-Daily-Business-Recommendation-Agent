@@ -1,5 +1,7 @@
 # Daily business recommendations with n8n
 
+**Related case study** · [Four-agent executive assistant](./case-studies/executive-assistant.md)
+
 This example turns a daily operations snapshot into an HTML report for a manager. It combines a Python notebook, an n8n webhook, GPT-4o, Gmail, Google Sheets and Slack.
 
 [Open the notebook](./AI_Daily_Business_Recommendation_Agent.ipynb) · [Download the workflow](./My%20workflow.json) · [Read the original engineering notes](./README%20%281%29.md)
